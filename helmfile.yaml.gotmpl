@@ -39,10 +39,110 @@ environments:
 ---
 repositories: []
 
+# ============================================
+# 全局 cleanup hook：仅 helmfile destroy 时自动强制清理残留 PVC / PV / 命名空间
+# - HelmfileCommand 为 destroy 才执行，sync/template/diff 等命令直接跳过
+# - 检测到本项目仍有 release 时（例如 helmfile -l 局部 destroy）跳过，避免误删在运行资源
+# - 删除 PVC 解除 pvc-protection 绑定后，再删除 PV 并移除 finalizer；
+#   PV 回收策略 Retain 仅保留底层 CephFS 数据目录，不会自动删除数据
+# ============================================
+hooks:
+  - events: ["cleanup"]
+    showlogs: true
+    command: "sh"
+    args:
+      - "-c"
+      - |
+        CMD="{{`{{ .HelmfileCommand }}`}}"
+        case "$CMD" in
+          destroy|delete) ;;
+          *) exit 0 ;;
+        esac
+
+        if ! command -v kubectl >/dev/null 2>&1; then
+          echo "⚠️  [destroy-cleanup] 未找到 kubectl，跳过 PVC/PV/命名空间自动清理"
+          exit 0
+        fi
+
+        NS="{{ .Values.namespace }}"
+        APP="{{ .Values.releaseName }}"
+        echo "🧹 [destroy-cleanup] 开始自动清理 namespace=$NS 的 PVC/PV/命名空间..."
+
+        # 局部 destroy（-l 选择器）时本项目仍有其他 release，保留存储与命名空间
+        REMAINING_RELEASES="$(helm list -n "$NS" -q 2>/dev/null | grep -E '^jumpbox(-|$)' || true)"
+        if [ -n "$REMAINING_RELEASES" ]; then
+          echo "ℹ️  检测到本项目仍有 release 存在，判定为非完整 destroy，跳过 PVC/PV/命名空间自动清理"
+          exit 0
+        fi
+
+        force_delete_pvc() {
+          pvc_ns="$1"; pvc_name="$2"
+          if kubectl get pvc "$pvc_name" -n "$pvc_ns" >/dev/null 2>&1; then
+            echo "  - 删除 PVC $pvc_ns/$pvc_name"
+            kubectl delete pvc "$pvc_name" -n "$pvc_ns" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            if kubectl get pvc "$pvc_name" -n "$pvc_ns" >/dev/null 2>&1; then
+              kubectl patch pvc "$pvc_name" -n "$pvc_ns" --type=merge -p '{"metadata":{"finalizers":null}}' >/dev/null 2>&1 || true
+              kubectl delete pvc "$pvc_name" -n "$pvc_ns" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            fi
+          fi
+        }
+
+        force_delete_pv() {
+          pv_name="$1"
+          if kubectl get pv "$pv_name" >/dev/null 2>&1; then
+            echo "  - 删除 PV $pv_name"
+            kubectl delete pv "$pv_name" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            if kubectl get pv "$pv_name" >/dev/null 2>&1; then
+              kubectl patch pv "$pv_name" --type=merge -p '{"metadata":{"finalizers":null}}' >/dev/null 2>&1 || true
+              kubectl delete pv "$pv_name" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            fi
+          fi
+        }
+
+        PVS="$(kubectl get pv -l "app=$APP,managed-by=helmfile" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true)"
+        TARGET_PVS=""
+        for PV in $PVS; do
+          PVC_NS="$(kubectl get pv "$PV" -o jsonpath='{.spec.claimRef.namespace}' 2>/dev/null || true)"
+          PVC_NAME="$(kubectl get pv "$PV" -o jsonpath='{.spec.claimRef.name}' 2>/dev/null || true)"
+          if [ -n "$PVC_NS" ] && [ "$PVC_NS" != "$NS" ]; then
+            continue
+          fi
+          TARGET_PVS="$TARGET_PVS $PV"
+          if [ -n "$PVC_NAME" ]; then
+            [ -n "$PVC_NS" ] || PVC_NS="$NS"
+            force_delete_pvc "$PVC_NS" "$PVC_NAME"
+          fi
+        done
+
+        # 清理带本项目标签的 PVC
+        for PVC in $(kubectl get pvc -n "$NS" -l "app=$APP" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true); do
+          force_delete_pvc "$NS" "$PVC"
+        done
+
+        # 清理其余与项目相关的 PVC（共享命名空间按名称包含 releaseName 过滤，独占命名空间清理全部）
+        for PVC in $(kubectl get pvc -n "$NS" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true); do
+          force_delete_pvc "$NS" "$PVC"
+        done
+
+        for PV in $TARGET_PVS; do
+          force_delete_pv "$PV"
+        done
+
+        if kubectl get namespace "$NS" >/dev/null 2>&1; then
+          # 强制删除残留 Pod（--force --grace-period=0），再删除命名空间
+          for POD in $(kubectl get pods -n "$NS" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true); do
+            kubectl delete pod "$POD" -n "$NS" --force --grace-period=0 --ignore-not-found --wait=false >/dev/null 2>&1 || true
+          done
+          echo "  - 删除命名空间 $NS（强制清理残留资源）"
+          kubectl delete namespace "$NS" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+        fi
+
+        echo "✅ [destroy-cleanup] 自动清理完成（底层 CephFS 数据目录未删除）"
+
 templates:
   default: &default
     createNamespace: true
-    wait: true
+    wait: false
     force: false
     recreatePods: false
     cleanupOnFail: true

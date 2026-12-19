@@ -382,13 +382,20 @@ helmfile -f helmfile.yaml.gotmpl sync
 ### 三、卸载清理
 
 ```bash
-helmfile -f helmfile.yaml.gotmpl destroy
-kubectl delete namespace jumpbox
-# 如需清楚宿主机备份数据（谨慎）：
+# 卸载所有 release（全局 cleanup hook 会自动强制清理残留资源与命名空间）
+helmfile -f helmfile.yaml.gotmpl destroy --cascade foreground --deleteTimeout 60
+
+# 如仍需手动兜底清理（正常 destroy 已自动完成）：
+# kubectl delete namespace jumpbox --ignore-not-found
+# 如需清理宿主机备份数据（谨慎）：
 # rm -rf /data/backups
 ```
 
-> 宿主机 `/data` 上的备份数据不会随卸载删除，请自行评估清理。
+> **自动清理说明**：`helmfile destroy` 完成后全局 `cleanup` hook 会自动删除本项目相关资源与命名空间；
+> 仅执行局部 destroy（如 `helmfile -l ... destroy`）时会跳过自动清理，避免误删仍在运行的资源。
+
+> 宿主机 `/data` 上的备份数据不会随卸载删除，如需清理请手动执行（见上方注释）。
+
 
 ---
 
@@ -448,3 +455,12 @@ Dockerfile 采用多阶段构建：`builder = iflyelf/ubuntu:latest`（复用预
 
 > 镜像内置脚本：`backup-all.sh`、`backup-mysql.sh`、`backup-postgres.sh`、`backup-redis.sh`、`db-connect.sh`；
 > 工具版本与目标集群对齐：MySQL 8.4（Percona）、PostgreSQL 18、Redis 8.2，以及 `kubectl`、`helm`、`helmfile`、`ansible`。
+
+### 安装/更新行为说明
+
+- 各 release 默认 `wait: false`：`helmfile sync` 提交资源后立即返回，**不会等待镜像下载与 Pod Ready**；
+  可使用 `kubectl get pods -n jumpbox -w` 或 `kubectl rollout status` 观察实际启动状态。
+- 默认镜像拉取策略为 `IfNotPresent`（优先使用节点已有镜像，避免重复拉取）；如需强制重新拉取可设置对应 `*_IMAGE_PULL_POLICY=Always`。
+- **亲和性**：所有工作负载（含 router、Consul ops/restore/sync、CronJob、Job 等）均强制使用节点亲和性 `nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution` 调度到项目标注节点；多副本组件使用硬性 Pod 反亲和性分散到不同节点，不会落到未标注节点。
+- **自动清理**：`helmfile destroy` 完成后由全局 `cleanup` hook 自动强制清理 PVC、PV（含 finalizer）与命名空间，不再依赖手工 `kubectl delete --force --grace-period=0`。
+> 宿主机 `/data` 上的备份数据不会随卸载删除，如需清理请手动执行（见上方注释）。

@@ -14,7 +14,7 @@ chartVersion: '{{ env "JUMPBOX_CHART_VERSION" | default "1.1.0" }}'
 imageRegistry: '{{ env "JUMPBOX_IMAGE_REGISTRY" | default "swr.cn-east-3.myhuaweicloud.com/iflyelf" }}'
 imageRepository: '{{ env "JUMPBOX_IMAGE_REPOSITORY" | default "jumpbox" }}'
 imageTag: '{{ env "JUMPBOX_IMAGE_TAG" | default "latest" }}'
-imagePullPolicy: '{{ env "JUMPBOX_IMAGE_PULL_POLICY" | default "Always" }}'
+imagePullPolicy: '{{ env "JUMPBOX_IMAGE_PULL_POLICY" | default "IfNotPresent" }}'
 
 # ==================== 副本 / 资源 ====================
 replicaCount: {{ env "JUMPBOX_REPLICAS" | default "2" }}
