@@ -64,7 +64,7 @@ mysql-cluster-primary  pg-cluster-primary      redis-cluster
 
 | 组件 | 版本 | 副本数 | 说明 |
 | --- | --- | --- | --- |
-| jumpbox | 自定义镜像 `iflyelf/jumpbox:latest` | 2（可配） | 跳板机 StatefulSet + Service + RBAC + Secret/ConfigMap |
+| jumpbox | 华为云 SWR 自定义镜像 `swr.cn-east-3.myhuaweicloud.com/iflyelf/jumpbox:latest` | 2（可配） | 跳板机 StatefulSet + Service + RBAC + Secret/ConfigMap |
 | jumpbox-backup | 同镜像 | CronJob | 定时逻辑/物理备份与过期清理 |
 | namespace-init / cephfs-pv | - | - | 本项目使用宿主机挂载（hostPath），无需 CephFS PV |
 
@@ -191,7 +191,7 @@ helmfile -f helmfile.yaml.gotmpl -e prod sync
 | `releaseName` | `jumpbox` | `JUMPBOX_RELEASE_NAME` | Release 名称 |
 | `chartVersion` | `1.1.0` | `JUMPBOX_CHART_VERSION` | 本地 Chart 版本 |
 | `replicaCount` | `2` | `JUMPBOX_REPLICAS` | 副本数 |
-| `imageRegistry` / `imageRepository` | `docker.io` / `iflyelf/jumpbox` | `JUMPBOX_IMAGE_REGISTRY` / `JUMPBOX_IMAGE_REPOSITORY` | 镜像仓库/镜像名 |
+| `imageRegistry` / `imageRepository` | `swr.cn-east-3.myhuaweicloud.com/iflyelf` / `jumpbox` | `JUMPBOX_IMAGE_REGISTRY` / `JUMPBOX_IMAGE_REPOSITORY` | 华为云 SWR 镜像仓库/镜像名 |
 | `imageTag` | `latest` | `JUMPBOX_IMAGE_TAG` | 镜像标签 |
 | `imagePullPolicy` | `Always` | `JUMPBOX_IMAGE_PULL_POLICY` | 拉取策略 |
 | `resourcesRequestsCpu` 等 | `4` / `8Gi` / `4` / `8Gi` | `JUMPBOX_REQUESTS_CPU` 等 | 资源规格 |
@@ -436,15 +436,15 @@ curl -fSL "https://down.xiaonuo.live?url=https://example.com/jumpbox-1.1.1.tgz" 
 
 ## 镜像构建
 
-镜像通过 GitHub Actions 自动构建并推送到 `iflyelf/jumpbox`（多架构 `linux/amd64,linux/arm64`），
-需在仓库配置 Secrets：`DOCKER_USERNAME`、`DOCKER_PASSWORD`。
+镜像通过 GitHub Actions 自动构建并**同时推送 DockerHub 与华为云 SWR**（多架构 `linux/amd64,linux/arm64`）：
+- 工作流：`.github/workflows/docker-publish.yml`（原生 amd64/arm64 runner 并行构建 + manifest 合并，不使用 QEMU）
+- 版本自动更新：`.github/workflows/update-version.yml`（每日通过 GitHub API / stable 通道同步 kubectl、helm、helmfile、helm-diff 版本）
+- 推送镜像：`iflyelf/jumpbox:latest`、`swr.cn-east-3.myhuaweicloud.com/iflyelf/jumpbox:latest`（默认部署镜像）
+- 需在仓库配置 Secrets：`DOCKER_USERNAME`、`DOCKER_PASSWORD`、`SWR_USERNAME`、`SWR_PASSWORD`、`SWR_AK`、`SWR_SK`
 
-本地构建（可选）：
-
-```bash
-cd docker-image
-docker build -t iflyelf/jumpbox:latest .
-```
+Dockerfile 采用多阶段构建：`builder = iflyelf/ubuntu:latest`（复用预装 Go/Node/Python/PKG_DEPS），
+`runtime = iflyelf/ubuntu:lite`（仅拷贝构建产物 + 按需安装数据库客户端/备份工具/Ansible 等运行依赖）。
+详细说明见 `docker-image/README.md`。
 
 > 镜像内置脚本：`backup-all.sh`、`backup-mysql.sh`、`backup-postgres.sh`、`backup-redis.sh`、`db-connect.sh`；
 > 工具版本与目标集群对齐：MySQL 8.4（Percona）、PostgreSQL 18、Redis 8.2，以及 `kubectl`、`helm`、`helmfile`、`ansible`。

@@ -1,11 +1,15 @@
 # Jumpbox 镜像
 
-基于 [ubuntu-docker](https://github.com/iflyelf/ubuntu-docker) 模板扩展，完整保留原基础镜像内容，追加数据库客户端、备份工具、K8s 运维工具与 Ansible。
+基于 [ubuntu-docker](https://github.com/iflyelf/ubuntu-docker) 模板扩展，采用**多阶段构建**：
+- 构建阶段（builder）：`iflyelf/ubuntu:latest`（已预装 Go / Node / Python 与完整 `PKG_DEPS` 工具链，不再重装庞大基础依赖）
+- 运行阶段（runtime）：`iflyelf/ubuntu:lite`（仅拷贝构建产物，并按需补充运行依赖，镜像更小）
 
-## 已安装组件
+集成数据库客户端、备份工具、K8s/GitOps 运维工具与 Ansible，用作集群内的运维跳板机与数据库备份节点。
+
+## 已安装组件（runtime）
 
 ### 数据库客户端
-- `percona-server-client`（MySQL 8.4）
+- `mysql-client-core`（MySQL 8.4）
 - `postgresql-client-18`
 - `redis-tools`
 
@@ -14,14 +18,15 @@
 - `percona-pgbackrest`（PostgreSQL 物理备份）
 - `mydumper`（MySQL 并行逻辑备份）
 
-### K8s 工具（构建时经 GitHub API 拉取最新稳定版）
+### K8s / GitOps 工具（构建时按 ARG 版本下载，自动跟随最新稳定版）
 - `kubectl`
 - `helm`（含 helm-diff 插件）
 - `helmfile`
 
 ### 运维工具
-- `ansible`（pip 安装）、`sshpass`
-- ubuntu-docker 基础工具链（zsh、vim、git、python3、golang、node 等）
+- `ansible`（builder 阶段在 `/opt/ansible` venv 中 pip 安装最新版，runtime 拷贝 venv）
+- `sshpass`、`openssh-client`
+- ubuntu:lite 基础工具（zsh、vim、git、jq、curl、wget、rsync、socat、tcpdump 等）
 
 ## 内置脚本
 
@@ -41,19 +46,43 @@
 
 | ARG | 默认 | 说明 |
 |-----|------|------|
+| `BUILDER_IMAGE` | `iflyelf/ubuntu:latest` | 构建阶段基础镜像 |
+| `RUNTIME_IMAGE` | `iflyelf/ubuntu:lite` | 运行阶段基础镜像 |
 | `MYSQL_PXB_MAJOR` | `84` | xtrabackup / MySQL 客户端主版本 |
 | `PG_MAJOR` | `18` | PostgreSQL 客户端主版本 |
+| `KUBECTL_VERSION` | `1.38.0` | kubectl 版本 |
+| `HELM_VERSION` | `4.3.3` | Helm 版本 |
+| `HELMFILE_VERSION` | `1.9.0` | Helmfile 版本 |
+| `HELM_DIFF_VERSION` | `3.15.16` | helm-diff 插件版本 |
 | `TZ` | `Asia/Shanghai` | 时区 |
+| `LANG` | `zh_CN.UTF-8` | 语言 |
+
+> 本地构建仅用于调试；正式镜像请使用 GitHub Actions 构建（见下文）。
+
+## 自动构建（GitHub Actions）
+
+仓库 workflows：
+- `.github/workflows/docker-publish.yml`：**DockerHub + 华为云 SWR 同时推送多架构镜像**
+  - 触发条件：修改 `docker-image/Dockerfile` / `docker-image/scripts/**`、手动触发、每日定时（跟进 apt 源客户端/备份工具更新）、Star
+  - **不使用 QEMU**：`amd64`（`ubuntu-latest`）与 `arm64`（`ubuntu-24.04-arm`）原生 runner 并行构建，各自推送单架构标签，最后 `merge` 作业用 `docker manifest` 合并为多架构清单
+  - 推送目标：
+    - DockerHub：`iflyelf/jumpbox:latest`
+    - 华为云 SWR：`swr.cn-east-3.myhuaweicloud.com/iflyelf/jumpbox:latest`（推送后调用 SWR API 设为公开）
+  - 同一分支并发控制：自动取消旧构建（`concurrency`）
+- `.github/workflows/update-version.yml`：每日定时通过 GitHub API / 官方 stable 通道同步 `KUBECTL_VERSION`、`HELM_VERSION`、`HELMFILE_VERSION`、`HELM_DIFF_VERSION`，有更新时自动提交并 `[skip ci]`
+
+需在仓库配置 Secrets：
+
+| Secret | 说明 |
+|--------|------|
+| `DOCKER_USERNAME` / `DOCKER_PASSWORD` | DockerHub 登录凭据与命名空间 |
+| `SWR_USERNAME` / `SWR_PASSWORD` | 华为云 SWR 登录凭据（`区域@AK` / 登录密钥） |
+| `SWR_AK` / `SWR_SK` | 华为云账号 AK/SK（用于将 SWR 镜像仓库设为公开，可选） |
+
+本地构建示例（可选）：
 
 ```bash
+cd docker-image
 docker build -t iflyelf/jumpbox:latest .
-docker build --build-arg PG_MAJOR=17 -t iflyelf/jumpbox:pg17 .
+docker build --build-arg PG_MAJOR=18 -t iflyelf/jumpbox:pg18 .
 ```
-
-## 自动构建
-
-仓库根目录 `.github/workflows/docker-publish.yml` 在以下情况触发多架构构建并推送 DockerHub：
-- 修改 `docker-image/Dockerfile` 或 `docker-image/scripts/**`
-- 手动触发 / Star
-
-需配置仓库 Secrets：`DOCKER_USERNAME`、`DOCKER_PASSWORD`。

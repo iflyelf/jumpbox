@@ -11,8 +11,8 @@ releaseName: '{{ env "JUMPBOX_RELEASE_NAME" | default "jumpbox" }}'
 
 # ==================== Chart / 镜像版本 ====================
 chartVersion: '{{ env "JUMPBOX_CHART_VERSION" | default "1.1.0" }}'
-imageRegistry: '{{ env "JUMPBOX_IMAGE_REGISTRY" | default "docker.io" }}'
-imageRepository: '{{ env "JUMPBOX_IMAGE_REPOSITORY" | default "iflyelf/jumpbox" }}'
+imageRegistry: '{{ env "JUMPBOX_IMAGE_REGISTRY" | default "swr.cn-east-3.myhuaweicloud.com/iflyelf" }}'
+imageRepository: '{{ env "JUMPBOX_IMAGE_REPOSITORY" | default "jumpbox" }}'
 imageTag: '{{ env "JUMPBOX_IMAGE_TAG" | default "latest" }}'
 imagePullPolicy: '{{ env "JUMPBOX_IMAGE_PULL_POLICY" | default "Always" }}'
 

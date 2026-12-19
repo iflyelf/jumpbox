@@ -9,7 +9,7 @@ fullnameOverride: ""
 replicaCount: 2
 
 image:
-  repository: iflyelf/jumpbox
+  repository: swr.cn-east-3.myhuaweicloud.com/iflyelf/jumpbox
   tag: "latest"
   pullPolicy: Always
   # 私有仓库拉取密钥
