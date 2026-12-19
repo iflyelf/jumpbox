@@ -1,0 +1,97 @@
+# ============================================
+# Jumpbox 公共环境变量（所有环境共享默认值）
+# 说明：所有配置项均支持通过环境变量覆盖，无需修改文件。
+# 格式：{{`{{ env "ENV_NAME" | default "默认值" }}`}}
+# ============================================
+
+# ==================== 基础配置 ====================
+namespace: '{{ env "JUMPBOX_NAMESPACE" | default "jumpbox" }}'
+environment: '{{ env "JUMPBOX_ENVIRONMENT" | default "production" }}'
+releaseName: '{{ env "JUMPBOX_RELEASE_NAME" | default "jumpbox" }}'
+
+# ==================== Chart / 镜像版本 ====================
+chartVersion: '{{ env "JUMPBOX_CHART_VERSION" | default "1.1.0" }}'
+imageRegistry: '{{ env "JUMPBOX_IMAGE_REGISTRY" | default "docker.io" }}'
+imageRepository: '{{ env "JUMPBOX_IMAGE_REPOSITORY" | default "iflyelf/jumpbox" }}'
+imageTag: '{{ env "JUMPBOX_IMAGE_TAG" | default "latest" }}'
+imagePullPolicy: '{{ env "JUMPBOX_IMAGE_PULL_POLICY" | default "Always" }}'
+
+# ==================== 副本 / 资源 ====================
+replicaCount: {{ env "JUMPBOX_REPLICAS" | default "2" }}
+resourcesRequestsCpu: '{{ env "JUMPBOX_REQUESTS_CPU" | default "4" }}'
+resourcesRequestsMemory: '{{ env "JUMPBOX_REQUESTS_MEMORY" | default "8Gi" }}'
+resourcesLimitsCpu: '{{ env "JUMPBOX_LIMITS_CPU" | default "4" }}'
+resourcesLimitsMemory: '{{ env "JUMPBOX_LIMITS_MEMORY" | default "8Gi" }}'
+
+# ==================== 宿主机命名空间 ====================
+hostIPC: {{ env "JUMPBOX_HOST_IPC" | default "true" }}
+hostNetwork: {{ env "JUMPBOX_HOST_NETWORK" | default "true" }}
+hostPID: {{ env "JUMPBOX_HOST_PID" | default "true" }}
+dnsPolicy: '{{ env "JUMPBOX_DNS_POLICY" | default "ClusterFirstWithHostNet" }}'
+terminationGracePeriodSeconds: {{ env "JUMPBOX_TERMINATION_GRACE_PERIOD" | default "30" }}
+
+# ==================== 调度配置 ====================
+nodeLabelKey: '{{ env "JUMPBOX_NODE_LABEL_KEY" | default "application/jumpbox" }}'
+nodeLabelValue: '{{ env "JUMPBOX_NODE_LABEL_VALUE" | default "true" }}'
+
+# ==================== 服务 / RBAC ====================
+serviceType: '{{ env "JUMPBOX_SERVICE_TYPE" | default "ClusterIP" }}'
+servicePort: {{ env "JUMPBOX_SERVICE_PORT" | default "22" }}
+rbacCreate: {{ env "JUMPBOX_RBAC_CREATE" | default "true" }}
+rbacScope: '{{ env "JUMPBOX_RBAC_SCOPE" | default "cluster" }}'
+rbacClusterAdmin: {{ env "JUMPBOX_RBAC_CLUSTER_ADMIN" | default "false" }}
+
+# ==================== 滚动更新 ====================
+updateStrategyType: '{{ env "JUMPBOX_UPDATE_STRATEGY" | default "RollingUpdate" }}'
+rollingUpdatePartition: {{ env "JUMPBOX_ROLLING_PARTITION" | default "0" }}
+podManagementPolicy: '{{ env "JUMPBOX_POD_MANAGEMENT_POLICY" | default "OrderedReady" }}'
+
+# ==================== 宿主机挂载路径 ====================
+hostDataPath: '{{ env "JUMPBOX_HOST_DATA_PATH" | default "/data" }}'
+hostDataMountPath: '{{ env "JUMPBOX_HOST_DATA_MOUNT_PATH" | default "/data" }}'
+hostLogPath: '{{ env "JUMPBOX_HOST_LOG_PATH" | default "/var/log" }}'
+hostLogMountPath: '{{ env "JUMPBOX_HOST_LOG_MOUNT_PATH" | default "/host/var/log" }}'
+
+# ==================== MySQL 连接 ====================
+mysqlEnabled: {{ env "JUMPBOX_MYSQL_ENABLED" | default "true" }}
+mysqlHost: '{{ env "JUMPBOX_MYSQL_HOST" | default "mysql-cluster-primary.mysql.svc.cluster.local" }}'
+mysqlPort: {{ env "JUMPBOX_MYSQL_PORT" | default "3306" }}
+mysqlUser: '{{ env "JUMPBOX_MYSQL_USER" | default "root" }}'
+mysqlPassword: '{{ env "JUMPBOX_MYSQL_PASSWORD" | default "ysyh!9Sky" }}'
+mysqlExistingSecret: '{{ env "JUMPBOX_MYSQL_EXISTING_SECRET" | default "" }}'
+mysqlExistingSecretPasswordKey: '{{ env "JUMPBOX_MYSQL_SECRET_KEY" | default "mysql-password" }}'
+mysqlDatadir: '{{ env "JUMPBOX_MYSQL_DATADIR" | default "/data/mysql/data" }}'
+
+# ==================== PostgreSQL 连接 ====================
+postgresEnabled: {{ env "JUMPBOX_PG_ENABLED" | default "true" }}
+postgresHost: '{{ env "JUMPBOX_PG_HOST" | default "pg-cluster-primary.postgres.svc.cluster.local" }}'
+postgresPort: {{ env "JUMPBOX_PG_PORT" | default "5432" }}
+postgresUser: '{{ env "JUMPBOX_PG_USER" | default "postgres" }}'
+postgresPassword: '{{ env "JUMPBOX_PG_PASSWORD" | default "ysyh!9Sky" }}'
+postgresDatabase: '{{ env "JUMPBOX_PG_DATABASE" | default "postgres" }}'
+postgresExistingSecret: '{{ env "JUMPBOX_PG_EXISTING_SECRET" | default "" }}'
+postgresExistingSecretPasswordKey: '{{ env "JUMPBOX_PG_SECRET_KEY" | default "postgres-password" }}'
+postgresDatadir: '{{ env "JUMPBOX_PG_DATADIR" | default "/data/postgres/data" }}'
+pgbackrestStanza: '{{ env "JUMPBOX_PGBACKREST_STANZA" | default "pgcluster" }}'
+
+# ==================== Redis 连接 ====================
+redisEnabled: {{ env "JUMPBOX_REDIS_ENABLED" | default "true" }}
+redisHost: '{{ env "JUMPBOX_REDIS_HOST" | default "redis-cluster.redis.svc.cluster.local" }}'
+redisPort: {{ env "JUMPBOX_REDIS_PORT" | default "6379" }}
+redisPassword: '{{ env "JUMPBOX_REDIS_PASSWORD" | default "ysyh!9SKy" }}'
+redisExistingSecret: '{{ env "JUMPBOX_REDIS_EXISTING_SECRET" | default "" }}'
+redisExistingSecretPasswordKey: '{{ env "JUMPBOX_REDIS_SECRET_KEY" | default "redis-password" }}'
+redisDatadir: '{{ env "JUMPBOX_REDIS_DATADIR" | default "/data/redis/data" }}'
+
+# ==================== 定时备份 ====================
+backupEnabled: {{ env "JUMPBOX_BACKUP_ENABLED" | default "true" }}
+backupMode: '{{ env "JUMPBOX_BACKUP_MODE" | default "logical" }}'
+backupSchedule: '{{ env "JUMPBOX_BACKUP_SCHEDULE" | default "0 2 * * *" }}'
+backupRetentionDays: {{ env "JUMPBOX_BACKUP_RETENTION_DAYS" | default "7" }}
+backupTargetPath: '{{ env "JUMPBOX_BACKUP_TARGET_PATH" | default "/data/backups" }}'
+backupTimeZone: '{{ env "JUMPBOX_BACKUP_TIME_ZONE" | default "Asia/Shanghai" }}'
+backupConcurrencyPolicy: '{{ env "JUMPBOX_BACKUP_CONCURRENCY_POLICY" | default "Forbid" }}'
+backupRequestsCpu: '{{ env "JUMPBOX_BACKUP_REQUESTS_CPU" | default "1" }}'
+backupRequestsMemory: '{{ env "JUMPBOX_BACKUP_REQUESTS_MEMORY" | default "2Gi" }}'
+backupLimitsCpu: '{{ env "JUMPBOX_BACKUP_LIMITS_CPU" | default "2" }}'
+backupLimitsMemory: '{{ env "JUMPBOX_BACKUP_LIMITS_MEMORY" | default "4Gi" }}'

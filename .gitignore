@@ -1,7 +1,5 @@
 # Helm
 *.lock
-manifests/
-.helmignore
 
 # Git
 .git/
@@ -20,4 +18,5 @@ Thumbs.db
 # Temp
 *.tmp
 *.bak
+*.bak.*
 *.orig

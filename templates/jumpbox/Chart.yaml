@@ -4,7 +4,7 @@ description: |
   K8s 跳板机 Helm Chart - 集成 MySQL/PostgreSQL/Redis 客户端及备份工具,
   内置 kubectl/helm/helmfile/ansible, 支持节点操作、数据库连接与定时备份。
 type: application
-version: 1.0.0
+version: 1.1.0
 appVersion: "latest"
 keywords:
   - jumpbox

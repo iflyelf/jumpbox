@@ -1,0 +1,142 @@
+# ============================================
+# Jumpbox 主配置（由 helmfile 渲染）
+# 公共变量来自 values/_base.yaml.gotmpl，环境差异见 helmfile environments
+# ============================================
+
+nameOverride: ""
+fullnameOverride: {{ .Values.releaseName | quote }}
+replicaCount: {{ .Values.replicaCount }}
+
+image:
+  repository: "{{ .Values.imageRegistry }}/{{ .Values.imageRepository }}"
+  tag: {{ .Values.imageTag | quote }}
+  pullPolicy: {{ .Values.imagePullPolicy | quote }}
+
+resources:
+  requests:
+    cpu: {{ .Values.resourcesRequestsCpu | quote }}
+    memory: {{ .Values.resourcesRequestsMemory | quote }}
+  limits:
+    cpu: {{ .Values.resourcesLimitsCpu | quote }}
+    memory: {{ .Values.resourcesLimitsMemory | quote }}
+
+hostIPC: {{ .Values.hostIPC }}
+hostNetwork: {{ .Values.hostNetwork }}
+hostPID: {{ .Values.hostPID }}
+dnsPolicy: {{ .Values.dnsPolicy | quote }}
+terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: {{ .Values.nodeLabelKey | quote }}
+              operator: In
+              values:
+                - {{ .Values.nodeLabelValue | quote }}
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/instance: {{ .Values.releaseName | quote }}
+        topologyKey: kubernetes.io/hostname
+
+tolerations:
+  - key: "CriticalAddonsOnly"
+    operator: "Exists"
+  - key: node-role.kubernetes.io/master
+    effect: NoSchedule
+  - key: node-role.kubernetes.io/control-plane
+    effect: NoSchedule
+
+service:
+  type: {{ .Values.serviceType }}
+  port: {{ .Values.servicePort }}
+  targetPort: 22
+  portName: ssh
+  listenOnAllInterfaces: true
+
+rbac:
+  create: {{ .Values.rbacCreate }}
+  scope: {{ .Values.rbacScope | quote }}
+  clusterAdmin: {{ .Values.rbacClusterAdmin }}
+
+extraHostVolumeMounts:
+  - name: host-data
+    hostPath: {{ .Values.hostDataPath | quote }}
+    mountPath: {{ .Values.hostDataMountPath | quote }}
+    type: DirectoryOrCreate
+    readOnly: false
+  - name: host-logs
+    hostPath: {{ .Values.hostLogPath | quote }}
+    mountPath: {{ .Values.hostLogMountPath | quote }}
+    type: DirectoryOrCreate
+    readOnly: true
+
+databases:
+  mysql:
+    enabled: {{ .Values.mysqlEnabled }}
+    host: {{ .Values.mysqlHost | quote }}
+    port: {{ .Values.mysqlPort }}
+    existingSecret: {{ .Values.mysqlExistingSecret | quote }}
+    existingSecretPasswordKey: {{ .Values.mysqlExistingSecretPasswordKey | quote }}
+    auth:
+      username: {{ .Values.mysqlUser | quote }}
+      password: {{ .Values.mysqlPassword | quote }}
+    datadir: {{ .Values.mysqlDatadir | quote }}
+  postgres:
+    enabled: {{ .Values.postgresEnabled }}
+    host: {{ .Values.postgresHost | quote }}
+    port: {{ .Values.postgresPort }}
+    existingSecret: {{ .Values.postgresExistingSecret | quote }}
+    existingSecretPasswordKey: {{ .Values.postgresExistingSecretPasswordKey | quote }}
+    auth:
+      username: {{ .Values.postgresUser | quote }}
+      password: {{ .Values.postgresPassword | quote }}
+      database: {{ .Values.postgresDatabase | quote }}
+    datadir: {{ .Values.postgresDatadir | quote }}
+    pgbackrestStanza: {{ .Values.pgbackrestStanza | quote }}
+  redis:
+    enabled: {{ .Values.redisEnabled }}
+    host: {{ .Values.redisHost | quote }}
+    port: {{ .Values.redisPort }}
+    existingSecret: {{ .Values.redisExistingSecret | quote }}
+    existingSecretPasswordKey: {{ .Values.redisExistingSecretPasswordKey | quote }}
+    auth:
+      password: {{ .Values.redisPassword | quote }}
+    datadir: {{ .Values.redisDatadir | quote }}
+
+backup:
+  enabled: {{ .Values.backupEnabled }}
+  mode: {{ .Values.backupMode | quote }}
+  schedule: {{ .Values.backupSchedule | quote }}
+  retentionDays: {{ .Values.backupRetentionDays }}
+  targetPath: {{ .Values.backupTargetPath | quote }}
+  timeZone: {{ .Values.backupTimeZone | quote }}
+  concurrencyPolicy: {{ .Values.backupConcurrencyPolicy | quote }}
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  backoffLimit: 2
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: {{ .Values.nodeLabelKey | quote }}
+                operator: In
+                values:
+                  - {{ .Values.nodeLabelValue | quote }}
+  resources:
+    requests:
+      cpu: {{ .Values.backupRequestsCpu | quote }}
+      memory: {{ .Values.backupRequestsMemory | quote }}
+    limits:
+      cpu: {{ .Values.backupLimitsCpu | quote }}
+      memory: {{ .Values.backupLimitsMemory | quote }}
+
+updateStrategy:
+  type: {{ .Values.updateStrategyType | quote }}
+  rollingUpdate:
+    partition: {{ .Values.rollingUpdatePartition }}
+podManagementPolicy: {{ .Values.podManagementPolicy | quote }}

@@ -1,0 +1,58 @@
+# ============================================
+# Jumpbox Helmfile 配置
+# 作者: iflyelf
+# 说明: 基于本地打包的自定义 Jumpbox Chart 部署跳板机 + 数据库备份节点
+#       StatefulSet 多副本高可用 + 宿主机挂载 + RBAC + 定时备份 + 滚动更新
+# ============================================
+
+environments:
+  default:
+    values:
+      - values/_base.yaml.gotmpl
+
+  dev:
+    values:
+      - values/_base.yaml.gotmpl
+      - namespace: jumpbox-dev
+      - environment: development
+      - replicaCount: 1
+      - resourcesRequestsCpu: "1"
+      - resourcesRequestsMemory: "2Gi"
+      - resourcesLimitsCpu: "2"
+      - resourcesLimitsMemory: "4Gi"
+      - backupEnabled: false
+
+  staging:
+    values:
+      - values/_base.yaml.gotmpl
+      - namespace: jumpbox-staging
+      - environment: staging
+      - replicaCount: 1
+
+  prod:
+    values:
+      - values/_base.yaml.gotmpl
+      - namespace: jumpbox
+      - environment: production
+      - replicaCount: 2
+
+---
+repositories: []
+
+templates:
+  default: &default
+    createNamespace: true
+    wait: true
+    force: false
+    recreatePods: false
+    cleanupOnFail: true
+
+releases:
+  - name: {{ .Values.releaseName }}
+    <<: *default
+    chart: ./charts/jumpbox-{{ .Values.chartVersion }}.tgz
+    namespace: {{ .Values.namespace }}
+    timeout: 600
+    needs: []
+    values:
+      - values/jumpbox.yaml.gotmpl

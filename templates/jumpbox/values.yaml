@@ -204,6 +204,8 @@ backup:
   backoffLimit: 2
   # 是否禁止并发执行 (Forbid/Allow/Replace)
   concurrencyPolicy: Forbid
+  # 备份任务调度亲和性（不继承跳板机 Pod 反亲和，避免与 jumpbox Pod 互斥）
+  affinity: {}
 
 # ==================== 额外配置 ====================
 # 额外的环境变量
@@ -224,6 +226,11 @@ podLabels: {}
 # 优雅停止时间
 terminationGracePeriodSeconds: 30
 
-# 更新策略
+# 更新策略（滚动更新，支持 partition 分批灰度）
 updateStrategy:
   type: RollingUpdate
+  rollingUpdate:
+    partition: 0
+
+# Pod 管理策略：OrderedReady 便于滚动更新逐 Pod 替换
+podManagementPolicy: OrderedReady
