@@ -59,6 +59,14 @@
 
 > 本地构建仅用于调试；正式镜像请使用 GitHub Actions 构建（见下文）。
 
+## 构建加速优化
+
+- builder 阶段不执行 `apt-get update` / `percona-release setup`，直接提取 Percona keyring 并生成 HTTPS APT 源
+- Percona 源固定使用 HTTPS，避免 HTTP CDN 卡死
+- `kubectl` / `helm` / `helmfile` / `helm-diff` 并行下载
+- Ansible venv 使用 `pip --no-compile` 跳过字节码编译
+- GitHub Actions 启用 `type=gha` 层缓存（`cache-from` / `cache-to`，按架构隔离）
+
 ## 自动构建（GitHub Actions）
 
 仓库 workflows：
