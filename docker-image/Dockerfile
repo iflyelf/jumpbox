@@ -80,11 +80,6 @@ RUN set -eux && \
     done && \
     cp /usr/share/keyrings/percona-keyring.gpg /out/apt/keyrings/ && \
     cp /etc/apt/sources.list.d/percona-*.list /out/apt/sources/ && \
-    # --- Redis 客户端源 (redis.io 官方) ---
-    curl -fsSL https://packages.redis.io/gpg | gpg --dearmor -o /out/apt/keyrings/redis-archive-keyring.gpg && \
-    chmod 644 /out/apt/keyrings/redis-archive-keyring.gpg && \
-    echo "deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb ${STABLE_CODENAME} main" \
-        > /out/apt/sources/redis.list && \
     rm -rf /var/lib/apt/lists/* /tmp/*
 
 # ***** 2. 构建 Ansible 虚拟环境（运行阶段直接拷贝）*****

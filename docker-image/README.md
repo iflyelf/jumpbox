@@ -11,7 +11,7 @@
 ### 数据库客户端
 - `mysql-client-core`（MySQL 8.4）
 - `postgresql-client-18`
-- `redis-tools`
+- `redis-tools`（Ubuntu 官方源）
 
 ### 备份工具
 - `percona-xtrabackup-84`（MySQL 物理备份）
