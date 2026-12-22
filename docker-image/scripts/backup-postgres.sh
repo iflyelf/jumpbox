@@ -167,6 +167,7 @@ cleanup_old_backups() {
 
 # ==================== 主流程 ====================
 main() {
+    trap cleanup_old_backups EXIT
     log "========================================"
     log "PostgreSQL 备份开始"
     log "集群: ${CLUSTER_NAME}"
@@ -188,8 +189,6 @@ main() {
             error "未知备份模式: ${BACKUP_MODE} (支持: logical, physical, both)"
             ;;
     esac
-    
-    cleanup_old_backups
     
     log "========================================"
     log "PostgreSQL 备份完成"
