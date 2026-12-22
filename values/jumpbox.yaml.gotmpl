@@ -84,6 +84,7 @@ databases:
     auth:
       username: {{ .Values.mysqlUser | quote }}
       password: {{ .Values.mysqlPassword | quote }}
+      database: {{ .Values.mysqlDatabase | quote }}
     datadir: {{ .Values.mysqlDatadir | quote }}
   postgres:
     enabled: {{ .Values.postgresEnabled }}

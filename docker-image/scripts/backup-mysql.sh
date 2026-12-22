@@ -32,6 +32,10 @@ MYSQL_PORT="${MYSQL_PORT:-3306}"
 MYSQL_USER="${MYSQL_USER:-root}"
 MYSQL_PASSWORD="${MYSQL_PASSWORD:-}"
 MYSQL_SOCKET="${MYSQL_SOCKET:-/var/run/mysqld/mysqld.sock}"
+# 可选：指定要备份的库（如 autosys，逗号分隔）；未指定时备份所有非系统库
+MYSQL_DATABASE="${MYSQL_DATABASE:-}"
+# 客户端认证配置文件；不存在时由脚本根据 MYSQL_* 环境变量生成（0600）
+MYSQL_DEFAULTS_FILE="${MYSQL_DEFAULTS_FILE:-/root/.db_backup.cnf}"
 
 # 物理备份数据目录 (宿主机挂载路径)
 MYSQL_DATADIR="${MYSQL_DATADIR:-/data/mysql/data}"
@@ -48,46 +52,74 @@ RETENTION_DAYS="${RETENTION_DAYS:-7}"
 CLUSTER_NAME="${CLUSTER_NAME:-mysql-cluster}"
 
 # ==================== 逻辑备份 (mysqldump) ====================
+ensure_mysql_defaults_file() {
+    if [ -f "${MYSQL_DEFAULTS_FILE}" ]; then
+        return 0
+    fi
+    log "未找到 ${MYSQL_DEFAULTS_FILE}，根据环境变量生成客户端配置"
+    mkdir -p "$(dirname "${MYSQL_DEFAULTS_FILE}")"
+    umask 077
+    cat > "${MYSQL_DEFAULTS_FILE}" <<EOF
+[client]
+host=${MYSQL_HOST}
+port=${MYSQL_PORT}
+user=${MYSQL_USER}
+password=${MYSQL_PASSWORD}
+EOF
+    chmod 600 "${MYSQL_DEFAULTS_FILE}"
+}
+
 backup_logical() {
     log "开始 MySQL 逻辑备份 (mysqldump)..."
-    
+
     mkdir -p "${BACKUP_DIR}"
-    
-    local BACKUP_FILE="${BACKUP_DIR}/${CLUSTER_NAME}-logical-${TIMESTAMP}.sql.gz"
-    
+    ensure_mysql_defaults_file
+
     # 检查连接
-    if ! mysql -h"${MYSQL_HOST}" -P"${MYSQL_PORT}" -u"${MYSQL_USER}" -p"${MYSQL_PASSWORD}" -e "SELECT 1;" &>/dev/null; then
+    if ! mysql --defaults-extra-file="${MYSQL_DEFAULTS_FILE}" -e "SELECT 1;" &>/dev/null; then
         error "无法连接到 MySQL: ${MYSQL_HOST}:${MYSQL_PORT}"
     fi
-    
+
     log "连接成功: ${MYSQL_HOST}:${MYSQL_PORT}"
-    log "备份文件: ${BACKUP_FILE}"
-    
-    # mysqldump 参数说明:
-    # --opt: 快速备份组合(--add-drop-table --add-locks --create-options --disable-keys --extended-insert --lock-tables --quick --set-charset)
-    # -E: --events 包含事件调度器
-    # -R: --routines 包含存储过程和函数
-    # --triggers: 包含触发器
-    # --single-transaction: 一致性快照(InnoDB),覆盖 --opt 的 --lock-tables
-    # --set-gtid-purged=OFF: 不导出 GTID 信息(避免主从冲突)
-    # --max_allowed_packet=2G: 支持大字段/BLOB
-    # --compress: 客户端-服务端传输压缩(网络备份优化)
-    # --master-data=2: 记录binlog位置(注释形式)
-    # --all-databases: 所有数据库
-    mysqldump -h"${MYSQL_HOST}" -P"${MYSQL_PORT}" -u"${MYSQL_USER}" -p"${MYSQL_PASSWORD}" \
-        --opt \
-        -E -R --triggers \
-        --single-transaction \
-        --set-gtid-purged=OFF \
-        --max_allowed_packet=2G \
-        --compress \
-        --master-data=2 \
-        --all-databases \
-        --default-character-set=utf8mb4 \
-        2>/dev/null | gzip > "${BACKUP_FILE}"
-    
-    local BACKUP_SIZE=$(du -h "${BACKUP_FILE}" | cut -f1)
-    log "逻辑备份完成: ${BACKUP_FILE} (大小: ${BACKUP_SIZE})"
+
+    local DATABASES
+    if [ -n "${MYSQL_DATABASE}" ]; then
+        DATABASES="$(printf '%s' "${MYSQL_DATABASE}" | tr ',' ' ')"
+    else
+        DATABASES=$(mysql --defaults-extra-file="${MYSQL_DEFAULTS_FILE}" -NBe "SHOW DATABASES" 2>/dev/null \
+            | grep -Ev '^(information_schema|performance_schema|mysql|sys)$' | tr '\n' ' ')
+    fi
+
+    if [ -z "${DATABASES// /}" ]; then
+        error "没有找到可备份的 MySQL 数据库"
+    fi
+
+    local db DB_TS BACKUP_FILE BACKUP_SIZE
+    DB_TS="$(date +%F_%H%M%S)"
+    for db in ${DATABASES}; do
+        BACKUP_FILE="${BACKUP_DIR}/${db}_${DB_TS}.sql"
+        log "备份数据库 ${db}: ${BACKUP_FILE}"
+
+        if ! mysqldump \
+            --defaults-extra-file="${MYSQL_DEFAULTS_FILE}" \
+            --single-transaction \
+            --quick \
+            --skip-lock-tables \
+            --routines \
+            --events \
+            --triggers \
+            --hex-blob \
+            --no-tablespaces \
+            --default-character-set=utf8mb4 \
+            --set-gtid-purged=OFF \
+            "${db}" > "${BACKUP_FILE}"; then
+            rm -f "${BACKUP_FILE}"
+            error "MySQL 数据库 ${db} 备份失败"
+        fi
+
+        BACKUP_SIZE="$(du -h "${BACKUP_FILE}" | cut -f1)"
+        log "逻辑备份完成: ${BACKUP_FILE} (大小: ${BACKUP_SIZE})"
+    done
 }
 
 # ==================== 物理备份 (xtrabackup) ====================
@@ -137,6 +169,7 @@ cleanup_old_backups() {
     find "${BACKUP_BASE_DIR}" -maxdepth 1 -type d -mtime +${RETENTION_DAYS} -exec rm -rf {} \; 2>/dev/null || true
     find "${BACKUP_BASE_DIR}" -maxdepth 1 -type f -name "*.tar.gz" -mtime +${RETENTION_DAYS} -delete 2>/dev/null || true
     find "${BACKUP_BASE_DIR}" -maxdepth 1 -type f -name "*.sql.gz" -mtime +${RETENTION_DAYS} -delete 2>/dev/null || true
+    find "${BACKUP_BASE_DIR}" -maxdepth 1 -type f -name "*.sql" -mtime +${RETENTION_DAYS} -delete 2>/dev/null || true
     
     log "旧备份清理完成"
 }

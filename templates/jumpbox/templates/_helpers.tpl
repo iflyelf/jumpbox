@@ -129,6 +129,10 @@ true
       name: {{ include "jumpbox.secretName" . }}
       key: mysql-password
       {{- end }}
+{{- if $mysql.auth.database }}
+- name: MYSQL_DATABASE
+  value: {{ $mysql.auth.database | quote }}
+{{- end }}
 - name: MYSQL_DATADIR
   value: {{ $mysql.datadir | quote }}
 {{- end }}

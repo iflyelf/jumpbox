@@ -58,6 +58,7 @@ mysqlHost: '{{ env "JUMPBOX_MYSQL_HOST" | default "mysql-cluster-primary.mysql.s
 mysqlPort: {{ env "JUMPBOX_MYSQL_PORT" | default "3306" }}
 mysqlUser: '{{ env "JUMPBOX_MYSQL_USER" | default "root" }}'
 mysqlPassword: '{{ env "JUMPBOX_MYSQL_PASSWORD" | default "ysyh!9Sky" }}'
+mysqlDatabase: '{{ env "JUMPBOX_MYSQL_DATABASE" | default "" }}'
 mysqlExistingSecret: '{{ env "JUMPBOX_MYSQL_EXISTING_SECRET" | default "" }}'
 mysqlExistingSecretPasswordKey: '{{ env "JUMPBOX_MYSQL_SECRET_KEY" | default "mysql-password" }}'
 mysqlDatadir: '{{ env "JUMPBOX_MYSQL_DATADIR" | default "/data/mysql/data" }}'

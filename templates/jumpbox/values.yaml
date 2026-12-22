@@ -149,6 +149,8 @@ databases:
       username: root
       # [仅测试] 明文密码; 生产请留空并改用 existingSecret
       password: ""
+      # 可选：指定逻辑备份的数据库（如 autosys）；留空则备份所有非系统库
+      database: ""
     # 物理备份数据目录 (宿主机挂载路径, xtrabackup 使用)
     datadir: /data/mysql/data
   postgres:

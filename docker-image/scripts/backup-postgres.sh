@@ -32,6 +32,8 @@ PG_PORT="${PG_PORT:-5432}"
 PG_USER="${PG_USER:-postgres}"
 PG_PASSWORD="${PG_PASSWORD:-}"
 PG_DATABASE="${PG_DATABASE:-postgres}"
+# 可选：显式指定要备份的库列表（逗号分隔）；未设置时按 PG_DATABASE 规则选择
+PG_BACKUP_DATABASES="${PG_BACKUP_DATABASES:-}"
 
 # 物理备份配置 (pgbackrest)
 PGBACKREST_STANZA="${PGBACKREST_STANZA:-db}"
@@ -51,40 +53,60 @@ CLUSTER_NAME="${CLUSTER_NAME:-pg-cluster}"
 # 导出密码供 psql/pg_dump 使用
 export PGPASSWORD="${PG_PASSWORD}"
 
-# ==================== 逻辑备份 (pg_dumpall) ====================
+# ==================== 逻辑备份 (pg_dump) ====================
 backup_logical() {
     log "开始 PostgreSQL 逻辑备份 (pg_dump)..."
-    
+
     mkdir -p "${BACKUP_DIR}"
-    
+
     # 检查连接
     if ! psql -h "${PG_HOST}" -p "${PG_PORT}" -U "${PG_USER}" -d "${PG_DATABASE}" -c "SELECT 1;" &>/dev/null; then
         error "无法连接到 PostgreSQL: ${PG_HOST}:${PG_PORT}"
     fi
-    
+
     log "连接成功: ${PG_HOST}:${PG_PORT}"
-    
-    # 1. 全局对象备份 (角色、表空间等)
-    local GLOBALS_FILE="${BACKUP_DIR}/${CLUSTER_NAME}-globals-${TIMESTAMP}.sql.gz"
-    log "备份全局对象: ${GLOBALS_FILE}"
-    pg_dumpall -h "${PG_HOST}" -p "${PG_PORT}" -U "${PG_USER}" \
-        --globals-only 2>/dev/null | gzip > "${GLOBALS_FILE}"
-    
-    # 2. 逐库备份 (custom 格式, 支持并行恢复)
+
     local DATABASES
-    DATABASES=$(psql -h "${PG_HOST}" -p "${PG_PORT}" -U "${PG_USER}" -d "${PG_DATABASE}" \
-        -tAc "SELECT datname FROM pg_database WHERE datistemplate = false AND datname != 'postgres';")
-    
+    if [ -n "${PG_BACKUP_DATABASES}" ]; then
+        DATABASES="$(printf '%s' "${PG_BACKUP_DATABASES}" | tr ',' ' ')"
+    elif [ "${PG_DATABASE}" != "postgres" ]; then
+        # 显式指定非 postgres 库（例如 autosys）时只备份该库
+        DATABASES="${PG_DATABASE}"
+    else
+        DATABASES=$(psql -h "${PG_HOST}" -p "${PG_PORT}" -U "${PG_USER}" -d "${PG_DATABASE}" \
+            -tAc "SELECT datname FROM pg_database WHERE datistemplate = false AND datname <> 'postgres' ORDER BY datname" \
+            2>/dev/null | tr '\n' ' ')
+    fi
+
+    if [ -z "${DATABASES// /}" ]; then
+        error "没有找到可备份的 PostgreSQL 数据库"
+    fi
+
+    local db DB_TS BACKUP_FILE BACKUP_SIZE
+    DB_TS="$(date +%F_%H%M%S)"
     for db in ${DATABASES}; do
-        local DB_FILE="${BACKUP_DIR}/${CLUSTER_NAME}-${db}-${TIMESTAMP}.dump"
-        log "备份数据库: ${db} -> ${DB_FILE}"
-        # -Fc: custom 格式(压缩), -Z9: 最高压缩
-        pg_dump -h "${PG_HOST}" -p "${PG_PORT}" -U "${PG_USER}" -d "${db}" \
-            -Fc -Z9 -f "${DB_FILE}" 2>/dev/null
+        BACKUP_FILE="${BACKUP_DIR}/${db}_${DB_TS}.sql"
+        log "备份数据库 ${db}: ${BACKUP_FILE}"
+
+        if ! pg_dump \
+            --host="${PG_HOST}" \
+            --port="${PG_PORT}" \
+            --username="${PG_USER}" \
+            --dbname="${db}" \
+            --column-inserts \
+            --clean \
+            --if-exists \
+            --create \
+            --no-owner \
+            --no-privileges \
+            --file="${BACKUP_FILE}"; then
+            rm -f "${BACKUP_FILE}"
+            error "PostgreSQL 数据库 ${db} 备份失败"
+        fi
+
+        BACKUP_SIZE="$(du -h "${BACKUP_FILE}" | cut -f1)"
+        log "逻辑备份完成: ${BACKUP_FILE} (大小: ${BACKUP_SIZE})"
     done
-    
-    local BACKUP_SIZE=$(du -sh "${BACKUP_DIR}" | cut -f1)
-    log "逻辑备份完成: ${BACKUP_DIR} (总大小: ${BACKUP_SIZE})"
 }
 
 # ==================== 物理备份 (pgbackrest) ====================

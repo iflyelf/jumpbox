@@ -42,6 +42,10 @@
 
 脚本通过环境变量读取连接信息（`MYSQL_HOST`、`PG_HOST`、`REDIS_HOST` 等），由 Helm Chart 注入。
 
+逻辑备份说明：
+- `backup-postgres` 使用 `pg_dump --column-inserts --clean --if-exists --create --no-owner --no-privileges` 按库生成明文 `.sql`，输出到 `${BACKUP_BASE_DIR}/${TIMESTAMP}/<database>_<YYYY-MM-DD_HHMMSS>.sql`；可用 `PG_DATABASE` 或 `PG_BACKUP_DATABASES` 指定库。
+- `backup-mysql` 使用 `mysqldump --defaults-extra-file=/root/.db_backup.cnf --single-transaction --quick --skip-lock-tables --routines --events --triggers --hex-blob --no-tablespaces --default-character-set=utf8mb4 --set-gtid-purged=OFF` 按库生成明文 `.sql`；`/root/.db_backup.cnf` 不存在时会根据 `MYSQL_HOST/MYSQL_PORT/MYSQL_USER/MYSQL_PASSWORD` 自动生成（权限 0600）；可用 `MYSQL_DATABASE` 指定库。
+
 ## 构建参数
 
 | ARG | 默认 | 说明 |

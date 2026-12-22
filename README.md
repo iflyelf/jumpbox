@@ -206,6 +206,7 @@ helmfile -f helmfile.yaml.gotmpl -e prod sync
 | `hostLogPath` / `hostLogMountPath` | `/var/log` / `/host/var/log` | `JUMPBOX_HOST_LOG_*` | 宿主机日志目录挂载（只读） |
 | `mysqlEnabled` / `mysqlHost` / `mysqlPort` | `true` / `mysql-cluster-primary.mysql.svc.cluster.local` / `3306` | `JUMPBOX_MYSQL_ENABLED` / `JUMPBOX_MYSQL_HOST` / `JUMPBOX_MYSQL_PORT` | MySQL 连接 |
 | `mysqlUser` / `mysqlPassword` | `root` / `ysyh!9Sky` | `JUMPBOX_MYSQL_USER` / `JUMPBOX_MYSQL_PASSWORD` | MySQL 凭证（测试） |
+| `mysqlDatabase` | 空（备份所有非系统库） | `JUMPBOX_MYSQL_DATABASE` | MySQL 逻辑备份目标库（如 `autosys`） |
 | `mysqlExistingSecret` / `mysqlExistingSecretPasswordKey` | 空 / `mysql-password` | `JUMPBOX_MYSQL_EXISTING_SECRET` / `JUMPBOX_MYSQL_SECRET_KEY` | MySQL existingSecret（生产推荐） |
 | `mysqlDatadir` | `/data/mysql/data` | `JUMPBOX_MYSQL_DATADIR` | MySQL 物理备份数据目录 |
 | `postgresHost` / `postgresPort` | `pg-cluster-primary.postgres.svc.cluster.local` / `5432` | `JUMPBOX_PG_HOST` / `JUMPBOX_PG_PORT` | PostgreSQL 连接 |
@@ -305,7 +306,7 @@ kubectl logs -n jumpbox -l job-name=manual-backup-... -f
 ## 备份与恢复
 
 - **备份模式**（`JUMPBOX_BACKUP_MODE`）：
-  - `logical`：`mysqldump` / `pg_dump` / `redis-cli --rdb`
+  - `logical`：`mysqldump` / `pg_dump` / `redis-cli --rdb`（按库输出明文 `.sql`，文件位于 `<backupTargetPath>/<db>/<timestamp>/<database>_<YYYY-MM-DD_HHMMSS>.sql`）
   - `physical`：`xtrabackup` / `pgbackrest`（需将数据库物理数据目录挂载到 `datadir` 对应路径）
   - `both`：逻辑 + 物理
 - **默认计划**：每日 02:00（Asia/Shanghai），备份目录 `<backupTargetPath>`（默认 `/data/backups`，位于宿主机 `/data` 挂载卷）
@@ -322,6 +323,29 @@ kubectl create job -n jumpbox --from=cronjob/jumpbox-backup manual-backup-$(date
 
 > 备份脚本位于镜像 `/opt/jumpbox/scripts/`（源码见 `docker-image/scripts/`），可单独执行
 > `backup-all.sh` / `backup-mysql.sh` / `backup-postgres.sh` / `backup-redis.sh`。
+
+### 逻辑备份命令模板
+
+PostgreSQL（按库生成明文 SQL，目标库可通过 `JUMPBOX_PG_DATABASE=autosys` 指定）：
+
+```bash
+pg_dump --host=127.0.0.1 --port=5432 --username=postgres --dbname=autosys \
+  --column-inserts --clean --if-exists --create --no-owner --no-privileges \
+  --file=/tmp/autosys_$(date +%F_%H%M%S).sql
+```
+
+MySQL（使用 `/root/.db_backup.cnf`，不存在时脚本根据 `MYSQL_*` 环境变量自动生成并设置 `0600`；目标库可通过 `JUMPBOX_MYSQL_DATABASE=autosys` 指定）：
+
+```bash
+mysqldump --defaults-extra-file=/root/.db_backup.cnf \
+  --single-transaction --quick --skip-lock-tables \
+  --routines --events --triggers --hex-blob --no-tablespaces \
+  --default-character-set=utf8mb4 --set-gtid-purged=OFF \
+  autosys > /tmp/autosys_$(date +%F_%H%M%S).sql
+```
+
+- PostgreSQL：`PG_DATABASE=postgres`（默认）时备份所有非模板库（不含 `postgres`）；设为其他库（如 `autosys`）或设置 `PG_BACKUP_DATABASES=autosys,...` 时只备份指定库。
+- MySQL：`MYSQL_DATABASE` 为空时备份所有非系统库；设置 `MYSQL_DATABASE=autosys` 时只备份指定库。
 
 ---
 
