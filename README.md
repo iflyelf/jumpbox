@@ -54,7 +54,7 @@ mysql-cluster-primary  pg-cluster-primary      redis-cluster
 - **滚动更新**：StatefulSet `updateStrategy: RollingUpdate` + `podManagementPolicy: OrderedReady`，逐 Pod 替换，支持 `partition` 分批灰度
 - **特权运维容器**：`privileged: true`、hostNetwork/hostPID/hostIPC，内置 `kubectl/helm/helmfile/ansible` 及数据库客户端/备份工具
 - **RBAC**：默认创建 ClusterRole（节点/Pod 跨命名空间运维权限），可通过 `JUMPBOX_RBAC_CLUSTER_ADMIN=true` 开启等价 cluster-admin
-- **定时备份**：CronJob 支持 `logical` / `physical` / `both` 三种模式，自动清理过期备份
+- **定时备份**：CronJob 支持 `logical` / `physical` / `both` 三种模式，自动清理过期备份；CronJob 设置 `ttlSecondsAfterFinished: 3600` 自动清理历史 Job/Pod，备份脚本通过 `EXIT trap` 保证失败时也清理过期备份
 - **凭证安全**：支持 `existingSecret`（生产推荐）或 `auth.password`（测试）两种方式；支持环境变量覆盖全部参数
 - **宿主机挂载**：挂载 `/data`（读写，备份目标与物理备份数据目录）与 `/var/log`（只读，路径 `/host/var/log`）
 
