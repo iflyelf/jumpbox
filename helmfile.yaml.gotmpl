@@ -135,6 +135,16 @@ hooks:
           done
           echo "  - 删除命名空间 $NS（强制清理残留资源）"
           kubectl delete namespace "$NS" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+          if kubectl get namespace "$NS" >/dev/null 2>&1; then
+            echo "  - 等待命名空间 $NS 删除完成..."
+            for i in $(seq 1 60); do
+              kubectl get namespace "$NS" >/dev/null 2>&1 || break
+              sleep 2
+            done
+            if kubectl get namespace "$NS" >/dev/null 2>&1; then
+              echo "⚠️  命名空间 $NS 仍在 Terminating，请检查残留资源/finalizer"
+            fi
+          fi
         fi
 
         echo "✅ [destroy-cleanup] 自动清理完成（底层 CephFS 数据目录未删除）"
@@ -156,3 +166,28 @@ releases:
     needs: []
     values:
       - values/jumpbox.yaml.gotmpl
+    hooks:
+      - events: ["presync"]
+        showlogs: true
+        command: "sh"
+        args:
+          - "-c"
+          - |
+            # 等待上一次 destroy 后仍处于 Terminating 的命名空间彻底删除，
+            # 避免 Helm --create-namespace 报 "namespace ... is being terminated"
+            NS="{{ .Values.namespace }}"
+            if command -v kubectl >/dev/null 2>&1 && kubectl get namespace "$NS" >/dev/null 2>&1; then
+              PHASE="$(kubectl get namespace "$NS" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+              if [ "$PHASE" = "Terminating" ]; then
+                echo "⏳ 命名空间 $NS 正在终止，等待删除完成..."
+                for i in $(seq 1 150); do
+                  kubectl get namespace "$NS" >/dev/null 2>&1 || break
+                  sleep 2
+                done
+                if kubectl get namespace "$NS" >/dev/null 2>&1; then
+                  echo "❌ 命名空间 $NS 仍在 Terminating，请清理残留资源/finalizer 后重试"
+                  exit 1
+                fi
+                echo "✅ 命名空间 $NS 已删除，继续创建"
+              fi
+            fi
