@@ -99,6 +99,23 @@ hooks:
           fi
         }
 
+        force_delete_volume_attachments() {
+          local va
+          for va in $(kubectl get volumeattachments -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.source.persistentVolumeName}{"\n"}{end}' 2>/dev/null | awk -v pvs=" $TARGET_PVS " 'index(pvs, " " $2 " ")>0 {print $1}'); do
+            echo "  - 删除 VolumeAttachment $va"
+            kubectl delete volumeattachment "$va" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            for i in 1 2 3 4 5; do
+              kubectl get volumeattachment "$va" >/dev/null 2>&1 || break
+              sleep 2
+            done
+            if kubectl get volumeattachment "$va" >/dev/null 2>&1; then
+              echo "  - VolumeAttachment $va 卡在 Terminating，移除 finalizer..."
+              kubectl patch volumeattachment "$va" --type=merge -p '{"metadata":{"finalizers":null}}' >/dev/null 2>&1 || true
+              kubectl delete volumeattachment "$va" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+            fi
+          done
+        }
+
         PVS="$(kubectl get pv -l "app=$APP,managed-by=helmfile" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true)"
         TARGET_PVS=""
         for PV in $PVS; do
@@ -124,6 +141,7 @@ hooks:
           force_delete_pvc "$NS" "$PVC"
         done
 
+        force_delete_volume_attachments
         for PV in $TARGET_PVS; do
           force_delete_pv "$PV"
         done
