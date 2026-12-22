@@ -31,6 +31,9 @@ resources:
 # ==================== 安全上下文 (特权跳板机) ====================
 # Pod 安全上下文
 securityContext:
+  # 规避 Ubuntu kernel 7.0.0-42+ AppArmor 叠加 profile 拦截进程信号（跳板机保持特权与原有 seccomp 配置）
+  appArmorProfile:
+    type: Unconfined
   runAsUser: 0
   runAsGroup: 0
   fsGroup: 0

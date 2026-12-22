@@ -247,6 +247,7 @@ helmfile -f helmfile.yaml.gotmpl sync
 ## 安全上下文与亲和性
 
 - **特权运行**：容器 `privileged: true`、`runAsUser: 0`、`allowPrivilegeEscalation: true`，满足跳板机运维/物理备份需求
+- **AppArmor**：Pod `securityContext.appArmorProfile.type: Unconfined`（跳板机与备份 CronJob 同步设置），规避 Ubuntu kernel 7.0.0-42+ AppArmor 叠加 profile 拦截进程信号；原有 seccomp 配置保持不变
 - **节点亲和（硬性）**：`application/jumpbox=true`（可通过 `JUMPBOX_NODE_LABEL_KEY/VALUE` 调整）
 - **Pod 反亲和（硬性）**：多副本按 `kubernetes.io/hostname` 分散调度
 - **备份 CronJob 亲和**：仅使用节点亲和，不继承跳板机 Pod 反亲和，避免备份 Job 与 jumpbox Pod 互斥导致 Pending
