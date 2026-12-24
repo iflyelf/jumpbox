@@ -94,8 +94,6 @@ backup_logical() {
             --username="${PG_USER}" \
             --dbname="${db}" \
             --column-inserts \
-            --clean \
-            --if-exists \
             --create \
             --no-owner \
             --no-privileges \

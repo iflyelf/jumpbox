@@ -330,7 +330,7 @@ PostgreSQL（按库生成明文 SQL，目标库可通过 `JUMPBOX_PG_DATABASE=au
 
 ```bash
 pg_dump --host=127.0.0.1 --port=5432 --username=postgres --dbname=autosys \
-  --column-inserts --clean --if-exists --create --no-owner --no-privileges \
+  --column-inserts --create --no-owner --no-privileges \
   --file=/tmp/autosys_$(date +%F_%H%M%S).sql
 ```
 
