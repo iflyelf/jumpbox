@@ -21,6 +21,7 @@ DRY_RUN=0
 KEEP_OLD=0
 TARGET_VERSION=""
 FROM_URL=""
+LOCAL_ONLY=0
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; NC='\033[0m'
 log_info()    { echo -e "${BLUE}ℹ️  $*${NC}"; }
@@ -33,6 +34,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY_RUN=1 ;;
     --keep-old) KEEP_OLD=1 ;;
     --no-proxy) USE_PROXY=0 ;;
+    --local|--offline) LOCAL_ONLY=1 ;;
     --version=*) TARGET_VERSION="${1#*=}" ;;
     --version) shift; TARGET_VERSION="${1:-}" ;;
     --from-url=*) FROM_URL="${1#*=}" ;;
@@ -45,6 +47,7 @@ while [ $# -gt 0 ]; do
   --version <x.y.z>    指定 Chart 版本（更新 Chart.yaml 与 _base.yaml.gotmpl 并重新打包）
   --from-url <url>     从 URL 下载 Chart 包（默认经代理加速，失败回退直连）
   --no-proxy           禁用下载代理
+  --local, --offline   仅本地重新打包（默认行为，不联网）
 EOF
       exit 0 ;;
     *) echo "未知参数: $1（使用 --help 查看帮助）"; exit 1 ;;
