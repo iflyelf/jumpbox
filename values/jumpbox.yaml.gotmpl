@@ -4,14 +4,18 @@
 # ============================================
 
 nameOverride: ""
+# 完整资源名称覆盖
 fullnameOverride: {{ .Values.releaseName | quote }}
+# 副本数
 replicaCount: {{ .Values.replicaCount }}
 
+# 镜像配置
 image:
   repository: "{{ .Values.imageRegistry }}/{{ .Values.imageRepository }}"
   tag: {{ .Values.imageTag | quote }}
   pullPolicy: {{ .Values.imagePullPolicy | quote }}
 
+# 资源限制配置
 resources:
   requests:
     cpu: {{ .Values.resourcesRequestsCpu | quote }}
@@ -20,12 +24,18 @@ resources:
     cpu: {{ .Values.resourcesLimitsCpu | quote }}
     memory: {{ .Values.resourcesLimitsMemory | quote }}
 
+# 使用宿主机 IPC 命名空间
 hostIPC: {{ .Values.hostIPC }}
+# 使用宿主机网络命名空间
 hostNetwork: {{ .Values.hostNetwork }}
+# 使用宿主机 PID 命名空间
 hostPID: {{ .Values.hostPID }}
+# DNS 策略
 dnsPolicy: {{ .Values.dnsPolicy | quote }}
+# Pod 终止宽限时间
 terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
 
+# 亲和性与反亲和性配置
 affinity:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
@@ -42,6 +52,7 @@ affinity:
             app.kubernetes.io/instance: {{ .Values.releaseName | quote }}
         topologyKey: kubernetes.io/hostname
 
+# 污点容忍配置
 tolerations:
   - key: "CriticalAddonsOnly"
     operator: "Exists"
@@ -50,6 +61,7 @@ tolerations:
   - key: node-role.kubernetes.io/control-plane
     effect: NoSchedule
 
+# Service 配置
 service:
   type: {{ .Values.serviceType }}
   port: {{ .Values.servicePort }}
@@ -57,11 +69,13 @@ service:
   portName: ssh
   listenOnAllInterfaces: true
 
+# RBAC 配置
 rbac:
   create: {{ .Values.rbacCreate }}
   scope: {{ .Values.rbacScope | quote }}
   clusterAdmin: {{ .Values.rbacClusterAdmin }}
 
+# 额外宿主机挂载配置
 extraHostVolumeMounts:
   - name: host-data
     hostPath: {{ .Values.hostDataPath | quote }}
@@ -74,6 +88,7 @@ extraHostVolumeMounts:
     type: DirectoryOrCreate
     readOnly: true
 
+# 数据库列表
 databases:
   mysql:
     enabled: {{ .Values.mysqlEnabled }}
@@ -108,6 +123,7 @@ databases:
       password: {{ .Values.redisPassword | quote }}
     datadir: {{ .Values.redisDatadir | quote }}
 
+# 备份配置
 backup:
   enabled: {{ .Values.backupEnabled }}
   mode: {{ .Values.backupMode | quote }}
@@ -136,8 +152,10 @@ backup:
       cpu: {{ .Values.backupLimitsCpu | quote }}
       memory: {{ .Values.backupLimitsMemory | quote }}
 
+# 更新策略
 updateStrategy:
   type: {{ .Values.updateStrategyType | quote }}
   rollingUpdate:
     partition: {{ .Values.rollingUpdatePartition }}
+# Pod 管理策略
 podManagementPolicy: {{ .Values.podManagementPolicy | quote }}

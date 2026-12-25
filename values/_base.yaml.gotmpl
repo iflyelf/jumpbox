@@ -6,93 +6,150 @@
 
 # ==================== 基础配置 ====================
 namespace: '{{ env "JUMPBOX_NAMESPACE" | default "jumpbox" }}'
+# 环境标识（环境变量：JUMPBOX_ENVIRONMENT）
 environment: '{{ env "JUMPBOX_ENVIRONMENT" | default "production" }}'
+# Helm Release 名称（环境变量：JUMPBOX_RELEASE_NAME）
 releaseName: '{{ env "JUMPBOX_RELEASE_NAME" | default "jumpbox" }}'
 
 # ==================== Chart / 镜像版本 ====================
 chartVersion: '{{ env "JUMPBOX_CHART_VERSION" | default "1.1.0" }}'
+# 镜像仓库地址（环境变量：JUMPBOX_IMAGE_REGISTRY）
 imageRegistry: '{{ env "JUMPBOX_IMAGE_REGISTRY" | default "swr.cn-east-3.myhuaweicloud.com/iflyelf" }}'
+# 镜像仓库路径（环境变量：JUMPBOX_IMAGE_REPOSITORY）
 imageRepository: '{{ env "JUMPBOX_IMAGE_REPOSITORY" | default "jumpbox" }}'
+# 镜像标签（环境变量：JUMPBOX_IMAGE_TAG）
 imageTag: '{{ env "JUMPBOX_IMAGE_TAG" | default "latest" }}'
+# 镜像拉取策略（环境变量：JUMPBOX_IMAGE_PULL_POLICY）
 imagePullPolicy: '{{ env "JUMPBOX_IMAGE_PULL_POLICY" | default "IfNotPresent" }}'
 
 # ==================== 副本 / 资源 ====================
 replicaCount: {{ env "JUMPBOX_REPLICAS" | default "2" }}
+# 资源 CPU requests（环境变量：JUMPBOX_REQUESTS_CPU）
 resourcesRequestsCpu: '{{ env "JUMPBOX_REQUESTS_CPU" | default "4" }}'
+# 资源内存 requests（环境变量：JUMPBOX_REQUESTS_MEMORY）
 resourcesRequestsMemory: '{{ env "JUMPBOX_REQUESTS_MEMORY" | default "8Gi" }}'
+# 资源 CPU limits（环境变量：JUMPBOX_LIMITS_CPU）
 resourcesLimitsCpu: '{{ env "JUMPBOX_LIMITS_CPU" | default "4" }}'
+# 资源内存 limits（环境变量：JUMPBOX_LIMITS_MEMORY）
 resourcesLimitsMemory: '{{ env "JUMPBOX_LIMITS_MEMORY" | default "8Gi" }}'
 
 # ==================== 宿主机命名空间 ====================
 hostIPC: {{ env "JUMPBOX_HOST_IPC" | default "true" }}
+# 使用宿主机网络命名空间（环境变量：JUMPBOX_HOST_NETWORK）
 hostNetwork: {{ env "JUMPBOX_HOST_NETWORK" | default "true" }}
+# 使用宿主机 PID 命名空间（环境变量：JUMPBOX_HOST_PID）
 hostPID: {{ env "JUMPBOX_HOST_PID" | default "true" }}
+# DNS 策略（环境变量：JUMPBOX_DNS_POLICY）
 dnsPolicy: '{{ env "JUMPBOX_DNS_POLICY" | default "ClusterFirstWithHostNet" }}'
+# Pod 终止宽限时间（环境变量：JUMPBOX_TERMINATION_GRACE_PERIOD）
 terminationGracePeriodSeconds: {{ env "JUMPBOX_TERMINATION_GRACE_PERIOD" | default "30" }}
 
 # ==================== 调度配置 ====================
 nodeLabelKey: '{{ env "JUMPBOX_NODE_LABEL_KEY" | default "application/jumpbox" }}'
+# 硬性节点亲和标签值（环境变量：JUMPBOX_NODE_LABEL_VALUE）
 nodeLabelValue: '{{ env "JUMPBOX_NODE_LABEL_VALUE" | default "true" }}'
 
 # ==================== 服务 / RBAC ====================
 serviceType: '{{ env "JUMPBOX_SERVICE_TYPE" | default "ClusterIP" }}'
+# Service 端口（环境变量：JUMPBOX_SERVICE_PORT）
 servicePort: {{ env "JUMPBOX_SERVICE_PORT" | default "22" }}
+# RBAC 创建 配置（环境变量：JUMPBOX_RBAC_CREATE）
 rbacCreate: {{ env "JUMPBOX_RBAC_CREATE" | default "true" }}
+# RBAC Scope 配置（环境变量：JUMPBOX_RBAC_SCOPE）
 rbacScope: '{{ env "JUMPBOX_RBAC_SCOPE" | default "cluster" }}'
+# RBAC 集群 管理员 配置（环境变量：JUMPBOX_RBAC_CLUSTER_ADMIN）
 rbacClusterAdmin: {{ env "JUMPBOX_RBAC_CLUSTER_ADMIN" | default "false" }}
 
 # ==================== 滚动更新 ====================
 updateStrategyType: '{{ env "JUMPBOX_UPDATE_STRATEGY" | default "RollingUpdate" }}'
+# StatefulSet 滚动更新分区（环境变量：JUMPBOX_ROLLING_PARTITION）
 rollingUpdatePartition: {{ env "JUMPBOX_ROLLING_PARTITION" | default "0" }}
+# Pod 管理策略（环境变量：JUMPBOX_POD_MANAGEMENT_POLICY）
 podManagementPolicy: '{{ env "JUMPBOX_POD_MANAGEMENT_POLICY" | default "OrderedReady" }}'
 
 # ==================== 宿主机挂载路径 ====================
 hostDataPath: '{{ env "JUMPBOX_HOST_DATA_PATH" | default "/data" }}'
+# 主机 Data Mount 路径 配置（环境变量：JUMPBOX_HOST_DATA_MOUNT_PATH）
 hostDataMountPath: '{{ env "JUMPBOX_HOST_DATA_MOUNT_PATH" | default "/data" }}'
+# 主机 日志 路径 配置（环境变量：JUMPBOX_HOST_LOG_PATH）
 hostLogPath: '{{ env "JUMPBOX_HOST_LOG_PATH" | default "/var/log" }}'
+# 主机 日志 Mount 路径 配置（环境变量：JUMPBOX_HOST_LOG_MOUNT_PATH）
 hostLogMountPath: '{{ env "JUMPBOX_HOST_LOG_MOUNT_PATH" | default "/host/var/log" }}'
 
 # ==================== MySQL 连接 ====================
 mysqlEnabled: {{ env "JUMPBOX_MYSQL_ENABLED" | default "true" }}
+# MySQL 主机（环境变量：JUMPBOX_MYSQL_HOST）
 mysqlHost: '{{ env "JUMPBOX_MYSQL_HOST" | default "mysql-cluster-primary.mysql.svc.cluster.local" }}'
+# MySQL 端口（环境变量：JUMPBOX_MYSQL_PORT）
 mysqlPort: {{ env "JUMPBOX_MYSQL_PORT" | default "3306" }}
+# MySQL 用户（环境变量：JUMPBOX_MYSQL_USER）
 mysqlUser: '{{ env "JUMPBOX_MYSQL_USER" | default "root" }}'
+# MySQL 密码（环境变量：JUMPBOX_MYSQL_PASSWORD）
 mysqlPassword: '{{ env "JUMPBOX_MYSQL_PASSWORD" | default "ysyh!9Sky" }}'
+# MySQL 数据库 配置（环境变量：JUMPBOX_MYSQL_DATABASE）
 mysqlDatabase: '{{ env "JUMPBOX_MYSQL_DATABASE" | default "" }}'
+# MySQL 已有 密钥 配置（环境变量：JUMPBOX_MYSQL_EXISTING_SECRET）
 mysqlExistingSecret: '{{ env "JUMPBOX_MYSQL_EXISTING_SECRET" | default "" }}'
+# MySQL 已有 密钥 密码 键 配置（环境变量：JUMPBOX_MYSQL_SECRET_KEY）
 mysqlExistingSecretPasswordKey: '{{ env "JUMPBOX_MYSQL_SECRET_KEY" | default "mysql-password" }}'
+# MySQL Datadir 配置（环境变量：JUMPBOX_MYSQL_DATADIR）
 mysqlDatadir: '{{ env "JUMPBOX_MYSQL_DATADIR" | default "/data/mysql/data" }}'
 
 # ==================== PostgreSQL 连接 ====================
 postgresEnabled: {{ env "JUMPBOX_PG_ENABLED" | default "true" }}
+# postgres 主机 配置（环境变量：JUMPBOX_PG_HOST）
 postgresHost: '{{ env "JUMPBOX_PG_HOST" | default "pg-cluster-primary.postgres.svc.cluster.local" }}'
+# postgres 端口 配置（环境变量：JUMPBOX_PG_PORT）
 postgresPort: {{ env "JUMPBOX_PG_PORT" | default "5432" }}
+# postgres 用户 配置（环境变量：JUMPBOX_PG_USER）
 postgresUser: '{{ env "JUMPBOX_PG_USER" | default "postgres" }}'
+# postgres 密码 配置（环境变量：JUMPBOX_PG_PASSWORD）
 postgresPassword: '{{ env "JUMPBOX_PG_PASSWORD" | default "ysyh!9Sky" }}'
+# postgres 数据库 配置（环境变量：JUMPBOX_PG_DATABASE）
 postgresDatabase: '{{ env "JUMPBOX_PG_DATABASE" | default "postgres" }}'
+# postgres 已有 密钥 配置（环境变量：JUMPBOX_PG_EXISTING_SECRET）
 postgresExistingSecret: '{{ env "JUMPBOX_PG_EXISTING_SECRET" | default "" }}'
+# postgres 已有 密钥 密码 键 配置（环境变量：JUMPBOX_PG_SECRET_KEY）
 postgresExistingSecretPasswordKey: '{{ env "JUMPBOX_PG_SECRET_KEY" | default "postgres-password" }}'
+# postgres Datadir 配置（环境变量：JUMPBOX_PG_DATADIR）
 postgresDatadir: '{{ env "JUMPBOX_PG_DATADIR" | default "/data/postgres/data" }}'
+# pgbackrest Stanza 配置（环境变量：JUMPBOX_PGBACKREST_STANZA）
 pgbackrestStanza: '{{ env "JUMPBOX_PGBACKREST_STANZA" | default "pgcluster" }}'
 
 # ==================== Redis 连接 ====================
 redisEnabled: {{ env "JUMPBOX_REDIS_ENABLED" | default "true" }}
+# Redis 主机 配置（环境变量：JUMPBOX_REDIS_HOST）
 redisHost: '{{ env "JUMPBOX_REDIS_HOST" | default "redis-cluster.redis.svc.cluster.local" }}'
+# Redis 端口 配置（环境变量：JUMPBOX_REDIS_PORT）
 redisPort: {{ env "JUMPBOX_REDIS_PORT" | default "6379" }}
+# Redis 密码 配置（环境变量：JUMPBOX_REDIS_PASSWORD）
 redisPassword: '{{ env "JUMPBOX_REDIS_PASSWORD" | default "ysyh!9SKy" }}'
+# Redis 已有 密钥 配置（环境变量：JUMPBOX_REDIS_EXISTING_SECRET）
 redisExistingSecret: '{{ env "JUMPBOX_REDIS_EXISTING_SECRET" | default "" }}'
+# Redis 已有 密钥 密码 键 配置（环境变量：JUMPBOX_REDIS_SECRET_KEY）
 redisExistingSecretPasswordKey: '{{ env "JUMPBOX_REDIS_SECRET_KEY" | default "redis-password" }}'
+# Redis Datadir 配置（环境变量：JUMPBOX_REDIS_DATADIR）
 redisDatadir: '{{ env "JUMPBOX_REDIS_DATADIR" | default "/data/redis/data" }}'
 
 # ==================== 定时备份 ====================
 backupEnabled: {{ env "JUMPBOX_BACKUP_ENABLED" | default "true" }}
+# 备份模式（环境变量：JUMPBOX_BACKUP_MODE）
 backupMode: '{{ env "JUMPBOX_BACKUP_MODE" | default "logical" }}'
+# 备份计划 Cron 表达式（环境变量：JUMPBOX_BACKUP_SCHEDULE）
 backupSchedule: '{{ env "JUMPBOX_BACKUP_SCHEDULE" | default "0 2 * * *" }}'
+# 备份保留天数（环境变量：JUMPBOX_BACKUP_RETENTION_DAYS）
 backupRetentionDays: {{ env "JUMPBOX_BACKUP_RETENTION_DAYS" | default "7" }}
+# 备份输出目录（环境变量：JUMPBOX_BACKUP_TARGET_PATH）
 backupTargetPath: '{{ env "JUMPBOX_BACKUP_TARGET_PATH" | default "/data/backups" }}'
+# 备份时区（环境变量：JUMPBOX_BACKUP_TIME_ZONE）
 backupTimeZone: '{{ env "JUMPBOX_BACKUP_TIME_ZONE" | default "Asia/Shanghai" }}'
+# 备份并发策略（环境变量：JUMPBOX_BACKUP_CONCURRENCY_POLICY）
 backupConcurrencyPolicy: '{{ env "JUMPBOX_BACKUP_CONCURRENCY_POLICY" | default "Forbid" }}'
+# 备份任务 CPU requests（环境变量：JUMPBOX_BACKUP_REQUESTS_CPU）
 backupRequestsCpu: '{{ env "JUMPBOX_BACKUP_REQUESTS_CPU" | default "1" }}'
+# 备份任务内存 requests（环境变量：JUMPBOX_BACKUP_REQUESTS_MEMORY）
 backupRequestsMemory: '{{ env "JUMPBOX_BACKUP_REQUESTS_MEMORY" | default "2Gi" }}'
+# 备份任务 CPU limits（环境变量：JUMPBOX_BACKUP_LIMITS_CPU）
 backupLimitsCpu: '{{ env "JUMPBOX_BACKUP_LIMITS_CPU" | default "2" }}'
+# 备份任务内存 limits（环境变量：JUMPBOX_BACKUP_LIMITS_MEMORY）
 backupLimitsMemory: '{{ env "JUMPBOX_BACKUP_LIMITS_MEMORY" | default "4Gi" }}'
